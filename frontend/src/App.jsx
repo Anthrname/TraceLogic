@@ -10,6 +10,11 @@ import WorkspaceBoard from './components/WorkspaceBoard';
 
 const API_BASE_URL = 'http://localhost:5000/api';
 
+if (process.env.NODE_ENV !== 'production') {
+  const PORT = process.env.PORT || 5000;
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+}
+
 export default function App() {
   // [LOKASI EDIT: State Autentikasi & Peran User (Siswa / Admin)]
   const [user, setUser] = useState(null);
