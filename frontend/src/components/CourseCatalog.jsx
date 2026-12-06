@@ -137,8 +137,10 @@ export function CourseCatalog(props) {
     async function loadCoursesFromApi() {
       setLoading(true);
       try {
+        const apiBase =
+          import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
         const userId = activeUser?.id || 1;
-        const response = await fetch(`http://localhost:5000/api/courses/${userId}`);
+        const response = await fetch(`${apiBase}/courses/${userId}`);
         if (!response.ok) {
           throw new Error('Gagal mengambil data dari server backend');
         }
