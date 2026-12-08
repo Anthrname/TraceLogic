@@ -10,11 +10,25 @@ import WorkspaceBoard from './components/WorkspaceBoard';
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const AUTH_STORAGE_KEY = 'tracelogic_auth';
+
+function getStoredAuth() {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : { user: null, token: null };
+  } catch {
+    return { user: null, token: null };
+  }
+}
 
 export default function App() {
-  // [LOKASI EDIT: State Autentikasi & Peran User (Siswa / Admin)]
-  const [user, setUser] = useState(null);
-  const [activeTab, setActiveTab] = useState('catalog'); // 'catalog' | 'workspace' | 'admin'
+  // [LOKASI EDIT: State Autentikasi JWT & Peran User (Siswa / Admin)]
+  const initialAuth = getStoredAuth();
+  const [user, setUser] = useState(initialAuth.user);
+  const [token, setToken] = useState(initialAuth.token);
+  const [activeTab, setActiveTab] = useState(
+    initialAuth.user?.role === 'admin' ? 'admin' : 'catalog'
+  ); // 'catalog' | 'workspace' | 'admin'
 
   const [courses, setCourses] = useState([]);
   const [loadingCourses, setLoadingCourses] = useState(false);
@@ -50,9 +64,17 @@ export default function App() {
     }
   };
 
+  const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+
   const fetchAttemptLogs = async (targetUserId = 1) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/logs/${targetUserId}`);
+      const res = await fetch(`${API_BASE_URL}/logs/${targetUserId}`, {
+        headers: authHeaders,
+      });
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
       const json = await res.json();
       if (json.success) setAttemptLogs(json.data || []);
     } catch (err) {
@@ -69,14 +91,29 @@ export default function App() {
     }
   }, [user]);
 
-  const handleAuthSuccess = (loggedInUser) => {
+  const handleAuthSuccess = ({ user: loggedInUser, token: jwtToken }) => {
     setUser(loggedInUser);
+    setToken(jwtToken);
+    try {
+      localStorage.setItem(
+        AUTH_STORAGE_KEY,
+        JSON.stringify({ user: loggedInUser, token: jwtToken })
+      );
+    } catch {
+      // Abaikan jika localStorage penuh
+    }
     setActiveCourse(null);
     setActiveTab(loggedInUser.role === 'admin' ? 'admin' : 'catalog');
   };
 
   const handleLogout = () => {
     setUser(null);
+    setToken(null);
+    try {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch {
+      // Abaikan
+    }
     setActiveCourse(null);
     setSyllabus([]);
     setActiveQuestion(null);
@@ -179,7 +216,10 @@ export default function App() {
       setSubmitting(true);
       const res = await fetch(`${API_BASE_URL}/attempts`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...authHeaders,
+        },
         body: JSON.stringify({
           userId: user?.role === 'admin' ? 1 : user?.id || 1,
           questionId: activeQuestion.id,
@@ -187,6 +227,10 @@ export default function App() {
           durationSeconds: 30,
         }),
       });
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
       const json = await res.json();
       setAttemptResult(json);
 

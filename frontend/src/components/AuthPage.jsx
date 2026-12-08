@@ -1,29 +1,10 @@
 import React, { useState } from 'react';
 
-// [LOKASI EDIT: Akun Demo Cepat untuk Presentasi Siswa & Admin]
-const DEMO_ACCOUNTS = {
-  student: {
-    id: 1,
-    name: 'Mahasiswa Praktikum',
-    email: 'praktikum@kampus.ac.id',
-    password: 'password123',
-    role: 'student',
-  },
-  admin: {
-    id: 99,
-    name: 'Administrator',
-    email: 'admin@tracelogic.ac.id',
-    password: 'password123',
-    role: 'admin',
-  },
-};
-
 export default function AuthPage({
   apiBaseUrl = 'http://localhost:5000/api',
   onAuthSuccess,
 }) {
   const [mode, setMode] = useState('login'); // 'login' | 'register'
-  const [role, setRole] = useState('student'); // 'student' | 'admin'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -34,16 +15,7 @@ export default function AuthPage({
   const [errorMsg, setErrorMsg] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleQuickFill = (targetRole) => {
-    const demo = DEMO_ACCOUNTS[targetRole];
-    setMode('login');
-    setRole(targetRole);
-    setEmail(demo.email);
-    setPassword(demo.password);
-    setErrorMsg('');
-  };
-
-  // [LOKASI EDIT: Logika Submit Masuk & Daftar Akun]
+  // [LOKASI EDIT: Logika Submit Masuk & Daftar Akun via JWT API]
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
@@ -57,31 +29,35 @@ export default function AuthPage({
         setErrorMsg('Konfirmasi kata sandi tidak cocok.');
         return;
       }
-      onAuthSuccess({
-        id: 1,
-        name: name.trim(),
-        email: email.trim(),
-        role: 'student',
-      });
+
+      try {
+        setLoading(true);
+        const res = await fetch(`${apiBaseUrl}/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: name.trim(),
+            email: email.trim(),
+            password,
+          }),
+        });
+        const json = await res.json();
+
+        if (res.ok && json.success && json.user && json.token) {
+          onAuthSuccess({ user: json.user, token: json.token });
+          return;
+        }
+        setErrorMsg(json.message || 'Pendaftaran gagal.');
+      } catch {
+        setErrorMsg('Tidak dapat terhubung ke server untuk mendaftar.');
+      } finally {
+        setLoading(false);
+      }
       return;
     }
 
     if (!email.trim() || !password) {
       setErrorMsg('Email dan kata sandi wajib diisi.');
-      return;
-    }
-
-    // Jika masuk sebagai Admin demo
-    if (
-      role === 'admin' ||
-      email.trim().toLowerCase() === DEMO_ACCOUNTS.admin.email
-    ) {
-      onAuthSuccess({
-        id: DEMO_ACCOUNTS.admin.id,
-        name: DEMO_ACCOUNTS.admin.name,
-        email: email.trim(),
-        role: 'admin',
-      });
       return;
     }
 
@@ -94,19 +70,13 @@ export default function AuthPage({
       });
       const json = await res.json();
 
-      if (res.ok && json.success && json.user) {
-        onAuthSuccess({ ...json.user, role: 'student' });
+      if (res.ok && json.success && json.user && json.token) {
+        onAuthSuccess({ user: json.user, token: json.token });
         return;
       }
       setErrorMsg(json.message || 'Email atau kata sandi tidak valid.');
     } catch {
-      // Fallback demo offline agar tetap bisa presentasi jika backend belum menyala
-      onAuthSuccess({
-        id: 1,
-        name: email.split('@')[0] || 'Mahasiswa Praktikum',
-        email: email.trim(),
-        role,
-      });
+      setErrorMsg('Tidak dapat terhubung ke server backend.');
     } finally {
       setLoading(false);
     }
@@ -269,29 +239,6 @@ export default function AuthPage({
                 ? 'Gunakan email dan kata sandi yang terdaftar.'
                 : 'Lengkapi data untuk mulai belajar di TraceLogic.'}
             </p>
-
-            {/* [LOKASI EDIT: Pemilih Peran Siswa / Admin] */}
-            {mode === 'login' && (
-              <div className="mt-5 grid grid-cols-2 gap-2 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] p-1">
-                {[
-                  { key: 'student', label: 'Masuk sebagai Siswa' },
-                  { key: 'admin', label: 'Masuk sebagai Admin' },
-                ].map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => handleQuickFill(item.key)}
-                    className={`rounded-[6px] py-2 text-[12px] font-semibold transition ${
-                      role === item.key
-                        ? 'bg-[#2563EB] text-white'
-                        : 'text-[#475569] hover:text-[#0F172A]'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
 
             <div className="mt-6 space-y-5">
               {mode === 'register' && (

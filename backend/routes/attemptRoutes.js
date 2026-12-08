@@ -1,6 +1,10 @@
 const express = require('express');
 const pool = require('../config/db');
 const { evaluateAnswer } = require('../services/evaluatorService');
+const {
+  verifyToken,
+  requireSelfOrAdmin,
+} = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
@@ -19,11 +23,11 @@ function parseJsonIfNeeded(value) {
 // Menerima { userId, questionId, submittedAnswer, durationSeconds },
 // mengevaluasi jawaban, menyimpan log, memperbarui user_progress jika lulus,
 // dan mengembalikan { isCorrect, feedbackMessage, logId }.
-router.post('/attempts', async (req, res) => {
+router.post('/attempts', verifyToken, async (req, res) => {
   try {
-    const { userId, questionId, submittedAnswer, durationSeconds } = req.body || {};
+    const { questionId, submittedAnswer, durationSeconds } = req.body || {};
 
-    const parsedUserId = Number(userId);
+    const parsedUserId = Number(req.user?.id || req.body?.userId);
     const parsedQuestionId = Number(questionId);
     const parsedDuration = Math.max(0, Math.floor(Number(durationSeconds) || 0));
 
@@ -108,7 +112,11 @@ router.post('/attempts', async (req, res) => {
 
 // 2. GET /api/logs/:userId
 // Mengambil 20 riwayat percobaan terbaru dari attempt_logs beserta judul soal & bahasa pemrograman
-router.get('/logs/:userId', async (req, res) => {
+router.get(
+  '/logs/:userId',
+  verifyToken,
+  requireSelfOrAdmin('userId'),
+  async (req, res) => {
   try {
     const userId = Number(req.params.userId);
     if (!Number.isInteger(userId) || userId <= 0) {

@@ -1,4 +1,5 @@
 const express = require('express');
+const { verifyToken, requireAdmin } = require('../middleware/authMiddleware');
 const router = express.Router();
 
 // Mencoba memuat koneksi database jika file config/db.js sudah tersedia
@@ -10,7 +11,7 @@ try {
 }
 
 // [LOKASI EDIT: Endpoint Monitoring Siswa & Log untuk Dasbor Admin]
-router.get('/admin/overview', async (req, res) => {
+router.get('/admin/overview', verifyToken, requireAdmin, async (req, res) => {
   try {
     // Jika koneksi database MySQL sudah aktif, ambil data asli dari tabel
     if (db) {

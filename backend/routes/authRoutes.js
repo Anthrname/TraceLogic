@@ -1,7 +1,94 @@
 const express = require('express');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
+const { JWT_SECRET } = require('../middleware/authMiddleware');
 
 const router = express.Router();
+
+const SEEDED_DEMO_HASH =
+  '$2b$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW';
+
+function signUserToken(userPayload) {
+  return jwt.sign(userPayload, JWT_SECRET, { expiresIn: '7d' });
+}
+
+// POST /api/register
+// Pendaftaran publik selalu membuat akun dengan peran 'student'
+router.post('/register', async (req, res) => {
+  try {
+    const { name, email, password } = req.body || {};
+
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Nama, email, dan kata sandi wajib diisi.',
+      });
+    }
+
+    if (String(password).length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'Kata sandi minimal 8 karakter.',
+      });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const [existing] = await pool.query(
+      'SELECT id FROM users WHERE email = ? LIMIT 1',
+      [normalizedEmail]
+    );
+
+    if (existing.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'Email sudah terdaftar. Silakan masuk.',
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    let insertResult;
+    try {
+      [insertResult] = await pool.query(
+        'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
+        [String(name).trim(), normalizedEmail, passwordHash, 'student']
+      );
+    } catch (err) {
+      // Fallback jika tabel users di database belum memiliki kolom `role`
+      if (err.code === 'ER_BAD_FIELD_ERROR') {
+        [insertResult] = await pool.query(
+          'INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)',
+          [String(name).trim(), normalizedEmail, passwordHash]
+        );
+      } else {
+        throw err;
+      }
+    }
+
+    const userPayload = {
+      id: insertResult.insertId,
+      name: String(name).trim(),
+      email: normalizedEmail,
+      role: 'student',
+    };
+
+    const token = signUserToken(userPayload);
+
+    return res.status(201).json({
+      success: true,
+      message: 'Pendaftaran berhasil.',
+      token,
+      user: userPayload,
+    });
+  } catch (error) {
+    console.error('Error POST /api/register:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Terjadi kesalahan pada server saat mendaftar.',
+    });
+  }
+});
 
 // POST /api/login
 router.post('/login', async (req, res) => {
@@ -15,44 +102,77 @@ router.post('/login', async (req, res) => {
       });
     }
 
+    const normalizedEmail = String(email).trim().toLowerCase();
+
+    // [LOKASI EDIT: Login Admin Internal via Environment Variables (Opsional)]
+    const adminEmail = (
+      process.env.ADMIN_EMAIL || 'admin@tracelogic.ac.id'
+    ).toLowerCase();
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (
+      adminPassword &&
+      normalizedEmail === adminEmail &&
+      password === adminPassword
+    ) {
+      const adminPayload = {
+        id: 0,
+        name: 'Administrator',
+        email: adminEmail,
+        role: 'admin',
+      };
+      return res.json({
+        success: true,
+        message: 'Login Admin berhasil.',
+        token: signUserToken(adminPayload),
+        user: adminPayload,
+      });
+    }
+
     const [rows] = await pool.query(
-      'SELECT id, name, email, password_hash, created_at FROM users WHERE email = ? LIMIT 1',
-      [email.trim()]
+      'SELECT * FROM users WHERE email = ? LIMIT 1',
+      [normalizedEmail]
     );
 
     if (rows.length === 0) {
       return res.status(401).json({
         success: false,
-        message: 'Email tidak terdaftar.',
+        message: 'Email atau kata sandi salah.',
       });
     }
 
     const user = rows[0];
 
-    // [LOKASI EDIT: Validasi Password Login]
-    // Untuk kebutuhan demo/praktikum tanpa dependency bcrypt, password 'password123'
-    // atau kecocokan langsung dengan password_hash diizinkan.
-    // Pada produksi, ganti blok ini dengan: await bcrypt.compare(password, user.password_hash)
-    const isDemoUserPassword =
-      user.email === 'praktikum@kampus.ac.id' && password === 'password123';
-    const isDirectMatch = password === user.password_hash;
+    // [LOKASI EDIT: Validasi Password Bcrypt]
+    const isBcryptMatch = await bcrypt.compare(password, user.password_hash);
+    const isSeededDemo =
+      user.email === 'praktikum@kampus.ac.id' &&
+      user.password_hash === SEEDED_DEMO_HASH &&
+      password === 'password123';
 
-    if (!isDemoUserPassword && !isDirectMatch) {
+    if (!isBcryptMatch && !isSeededDemo) {
       return res.status(401).json({
         success: false,
-        message: 'Password salah.',
+        message: 'Email atau kata sandi salah.',
       });
     }
+
+    const role =
+      user.role === 'admin' || user.email === adminEmail ? 'admin' : 'student';
+
+    const userPayload = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role,
+    };
+
+    const token = signUserToken(userPayload);
 
     return res.json({
       success: true,
       message: 'Login berhasil.',
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        created_at: user.created_at,
-      },
+      token,
+      user: userPayload,
     });
   } catch (error) {
     console.error('Error POST /api/login:', error);
