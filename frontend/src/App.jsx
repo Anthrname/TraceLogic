@@ -108,7 +108,9 @@ export default function App() {
       }
     } catch (err) {
       console.error('Gagal memuat silabus:', err);
-      alert('Tidak dapat terhubung ke server backend (http://localhost:5000). Pastikan backend & MySQL sudah berjalan.');
+      alert(
+        `Tidak dapat terhubung ke server backend (${API_BASE_URL}). Pastikan VITE_API_URL di Vercel sudah benar dan server backend berjalan.`
+      );
     }
   };
 
