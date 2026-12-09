@@ -1,5 +1,5 @@
-import React from 'react';
-import { BookOpen, CheckCircle2, FileQuestion, Lock, Unlock } from 'lucide-react';
+import React, { useState } from 'react';
+import { BookOpen, CheckCircle2, ChevronDown, ChevronUp, FileQuestion, Lock, Unlock } from 'lucide-react';
 
 // [LOKASI EDIT: Tombol Mode Demo & Kunci Level]
 const DEMO_BUTTON_LABEL_ON = 'Mode Demo Aktif (Semua Terbuka)';
@@ -16,9 +16,36 @@ export default function LevelSidebar({
   onSelectModule,
   onSelectQuestion,
 }) {
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+
   return (
     <aside className="lg:col-span-3">
-      <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
+      {/* Tombol Buka/Tutup Silabus di HP (< lg) */}
+      <button
+        type="button"
+        onClick={() => setMobileExpanded((prev) => !prev)}
+        className="mb-3 flex w-full items-center justify-between rounded-2xl border border-[#E2E8F0] bg-white px-4 py-3 text-left lg:hidden"
+      >
+        <div>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
+            Silabus ({syllabus.length} Level)
+          </span>
+          <p className="text-xs font-bold text-[#0F172A]">
+            Level {activeLevel} • {activeStage === 'lesson' ? 'Modul Materi' : 'Latihan Soal'}
+          </p>
+        </div>
+        {mobileExpanded ? (
+          <ChevronUp className="h-4 w-4 text-[#475569]" />
+        ) : (
+          <ChevronDown className="h-4 w-4 text-[#475569]" />
+        )}
+      </button>
+
+      <div
+        className={`space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 ${
+          mobileExpanded ? 'block' : 'hidden lg:block'
+        }`}
+      >
         {/* Header & Tombol Toggle Mode Demo */}
         <div className="space-y-2.5 border-b border-[#E2E8F0] pb-3">
           <div className="flex items-center justify-between">

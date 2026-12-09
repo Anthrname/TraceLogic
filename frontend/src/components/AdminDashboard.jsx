@@ -42,7 +42,7 @@ export default function AdminDashboard({
           <p className="text-[12px] font-bold uppercase tracking-wider text-[#2563EB]">
             DASHBOARD ADMIN
           </p>
-          <h1 className="mt-1 text-[32px] font-extrabold text-[#0F172A]">
+          <h1 className="mt-1 text-[24px] font-extrabold text-[#0F172A] sm:text-[32px]">
             Ringkasan platform
           </h1>
           <p className="mt-1 text-[14px] text-[#475569]">
@@ -59,8 +59,8 @@ export default function AdminDashboard({
         </button>
       </div>
 
-      {/* 4 Kartu Metrik KPI */}
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 4 Kartu Metrik KPI (2x2 di HP, 4 kolom di Desktop) */}
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-4">
         {[
           {
             label: 'Siswa terdaftar',

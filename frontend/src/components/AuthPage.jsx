@@ -115,10 +115,10 @@ export default function AuthPage({
         </div>
       </header>
 
-      {/* Konten Utama 2 Kolom */}
-      <main className="mx-auto grid w-full max-w-7xl flex-1 items-start gap-12 px-4 py-12 sm:px-8 lg:grid-cols-12">
+      {/* Konten Utama 2 Kolom (Form di atas saat Mobile, 2 Kolom di Desktop) */}
+      <main className="mx-auto grid w-full max-w-7xl flex-1 items-start gap-8 px-4 py-6 sm:gap-12 sm:px-8 sm:py-12 lg:grid-cols-12">
         {/* Kolom Kiri: Hero & Cuplikan / Langkah */}
-        <section className="space-y-8 lg:col-span-6">
+        <section className="order-2 space-y-6 sm:space-y-8 lg:order-1 lg:col-span-6">
           {mode === 'login' ? (
             <>
               <div>
@@ -226,10 +226,10 @@ export default function AuthPage({
         </section>
 
         {/* Kolom Kanan: Kartu Formulir Masuk / Daftar */}
-        <section className="lg:col-span-6 lg:pl-8">
+        <section className="order-1 lg:order-2 lg:col-span-6 lg:pl-8">
           <form
             onSubmit={handleSubmit}
-            className="rounded-[12px] border border-[#E2E8F0] bg-white p-8"
+            className="rounded-[12px] border border-[#E2E8F0] bg-white p-5 sm:p-8"
           >
             <h2 className="text-[28px] font-extrabold text-[#0F172A] sm:text-[30px]">
               {mode === 'login' ? 'Masuk ke akunmu' : 'Daftar sebagai siswa'}

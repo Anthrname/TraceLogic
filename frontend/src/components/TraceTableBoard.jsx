@@ -79,7 +79,7 @@ export default function TraceTableBoard({
                               onChangeCell(rowNum, col, e.target.value)
                             }
                             placeholder="nilai..."
-                            className="w-20 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 font-mono text-xs text-[#0F172A] transition focus:border-[#2563EB] focus:bg-[#FFFFFF] focus:outline-none"
+                            className="min-w-[72px] w-full sm:w-24 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-2 font-mono text-xs text-[#0F172A] transition focus:border-[#2563EB] focus:bg-[#FFFFFF] focus:outline-none"
                           />
                         </td>
                       );

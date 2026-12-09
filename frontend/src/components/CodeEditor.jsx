@@ -110,16 +110,37 @@ export default function CodeEditor({
 
   return (
     <div className="overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-[#1E293B]">
-      {/* Kontrol Simulasi Top Bar sesuai Frame Figma 4:8 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#0F172A] px-4 py-2.5">
-        <div className="relative flex items-center gap-3 pb-0.5">
-          <span className="font-mono text-[12px] font-medium text-white">
-            {fileName}
-          </span>
-          <span className="absolute -bottom-2.5 left-0 right-0 h-[2px] bg-[#2563EB]" />
+      {/* Kontrol Simulasi Top Bar sesuai Frame Figma 4:8 (Responsif Mobile) */}
+      <div className="flex flex-col gap-2.5 bg-[#0F172A] px-3.5 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="relative flex items-center gap-3 pb-0.5">
+            <span className="font-mono text-[12px] font-medium text-white">
+              {fileName}
+            </span>
+            <span className="absolute -bottom-1.5 left-0 right-0 h-[2px] bg-[#2563EB]" />
+          </div>
+
+          {/* Kecepatan simulasi tampil di kanan atas pada mobile */}
+          <div className="flex items-center gap-1 sm:hidden">
+            {SPEED_OPTIONS.map((opt) => (
+              <button
+                key={opt.label}
+                type="button"
+                disabled={!canSimulate}
+                onClick={() => setSpeedMs(opt.ms)}
+                className={`rounded px-2 py-0.5 text-[11px] font-semibold transition disabled:opacity-40 ${
+                  speedMs === opt.ms
+                    ? 'bg-[#2563EB] text-white'
+                    : 'bg-[#1E293B] text-slate-400 hover:text-white'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center">
           <div className="hidden items-center gap-1 sm:flex">
             {SPEED_OPTIONS.map((opt) => (
               <button
@@ -144,18 +165,18 @@ export default function CodeEditor({
               setIsPlaying(false);
               setStepIndex((prev) => Math.max(0, prev - 1));
             }}
-            className="rounded-[8px] border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-[8px] border border-[#E2E8F0] bg-white px-2 py-1.5 text-[11px] font-semibold text-[#0F172A] disabled:cursor-not-allowed disabled:opacity-40 sm:px-2.5 sm:py-1"
           >
-            ◀ Step Back
+            ◀ Back
           </button>
 
           <button
             type="button"
             disabled={!canSimulate}
             onClick={() => setIsPlaying((prev) => !prev)}
-            className="rounded-[8px] bg-[#2563EB] px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-[8px] bg-[#2563EB] px-2 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-40 sm:px-3 sm:py-1"
           >
-            {isPlaying ? '⏸ Pause' : '▶ Simulasi Play'}
+            {isPlaying ? '⏸ Pause' : '▶ Play'}
           </button>
 
           <button
@@ -167,15 +188,15 @@ export default function CodeEditor({
                 Math.min(executionSteps.length - 1, prev + 1)
               );
             }}
-            className="rounded-[8px] border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-[8px] border border-[#E2E8F0] bg-white px-2 py-1.5 text-[11px] font-semibold text-[#0F172A] disabled:cursor-not-allowed disabled:opacity-40 sm:px-2.5 sm:py-1"
           >
-            Step Forward ▶
+            Next ▶
           </button>
         </div>
       </div>
 
       {/* Baris Kode */}
-      <div className="overflow-x-auto py-4 font-mono text-[13px] leading-[28px]">
+      <div className="overflow-x-auto py-3.5 font-mono text-[12px] leading-[26px] sm:py-4 sm:text-[13px] sm:leading-[28px]">
         {codeLines.map((line, idx) => {
           const lineNum = idx + 1;
           const isActive = activeLineNumber === lineNum;
