@@ -101,8 +101,11 @@ export default function CodeEditor({
   }, [canSimulate, isPlaying, stepIndex, executionSteps.length, speedMs]);
 
   const currentStep = canSimulate ? executionSteps[stepIndex] || null : null;
+  const previousStep =
+    canSimulate && stepIndex > 0 ? executionSteps[stepIndex - 1] || null : null;
   const activeLineNumber = currentStep?.line || null;
   const watchVariables = currentStep?.variables || {};
+  const prevVariables = previousStep?.variables || {};
 
   return (
     <div className="overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-[#1E293B]">
@@ -218,14 +221,31 @@ export default function CodeEditor({
                 Belum ada variabel aktif.
               </span>
             ) : (
-              Object.entries(watchVariables).map(([key, val]) => (
-                <div
-                  key={key}
-                  className="rounded-[6px] border border-[#334155] bg-[#0F172A] px-3 py-1.5 font-mono text-[13px] text-[#E2E8F0]"
-                >
-                  {key} = {val === null || val === undefined ? '—' : JSON.stringify(val)}
-                </div>
-              ))
+              Object.entries(watchVariables).map(([key, val]) => {
+                const isChanged =
+                  val !== null &&
+                  val !== undefined &&
+                  JSON.stringify(prevVariables[key]) !== JSON.stringify(val);
+
+                return (
+                  <div
+                    key={key}
+                    className={`rounded-[6px] border px-3 py-1.5 font-mono text-[13px] transition-colors ${
+                      isChanged
+                        ? 'border-amber-400 bg-amber-500/15 text-amber-200'
+                        : 'border-[#334155] bg-[#0F172A] text-[#E2E8F0]'
+                    }`}
+                  >
+                    {key} ={' '}
+                    {val === null || val === undefined ? '—' : JSON.stringify(val)}
+                    {isChanged && (
+                      <span className="ml-1.5 text-[10px] font-semibold text-amber-300">
+                        • berubah
+                      </span>
+                    )}
+                  </div>
+                );
+              })
             )}
           </div>
         )}

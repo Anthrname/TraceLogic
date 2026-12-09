@@ -12,10 +12,13 @@ export default function WorkspaceBoard({
   selectedOption,
   submitting,
   attemptResult,
+  failedAttempts = 0,
+  hasNextLevel = false,
   demoMode = false,
   onChangeTraceCell,
   onSelectOption,
   onSubmitAnswer,
+  onNextLevel,
 }) {
   const [resetSignal, setResetSignal] = useState(0);
   const canSimulate = Boolean(attemptResult) || demoMode;
@@ -92,7 +95,13 @@ export default function WorkspaceBoard({
       </div>
 
       {/* Kotak Catatan Diagnostik di Bawah */}
-      <DiagnosticBanner result={attemptResult} />
+      <DiagnosticBanner
+        result={attemptResult}
+        failedAttempts={failedAttempts}
+        executionSteps={question.execution_steps || []}
+        hasNextLevel={hasNextLevel}
+        onNextLevel={onNextLevel}
+      />
     </div>
   );
 }

@@ -44,10 +44,12 @@ export default function App() {
   const [traceInputs, setTraceInputs] = useState({});
   const [selectedOption, setSelectedOption] = useState('');
   const [attemptResult, setAttemptResult] = useState(null);
+  const [failedAttempts, setFailedAttempts] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
   const [showLogsModal, setShowLogsModal] = useState(false);
   const [attemptLogs, setAttemptLogs] = useState([]);
+  const [adminOverview, setAdminOverview] = useState(null);
 
   const fetchCourses = async (targetUserId = 1) => {
     try {
@@ -83,11 +85,30 @@ export default function App() {
     }
   };
 
+  const fetchAdminOverview = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/admin/overview`, {
+        headers: authHeaders,
+      });
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
+      const json = await res.json();
+      if (json.success) setAdminOverview(json);
+    } catch (err) {
+      console.error('Gagal memuat overview admin:', err);
+    }
+  };
+
   useEffect(() => {
     if (!user) return;
     const queryUserId = user.role === 'admin' ? 1 : user.id;
     fetchCourses(queryUserId);
     fetchAttemptLogs(queryUserId);
+    if (user.role === 'admin') {
+      fetchAdminOverview();
+    }
   }, [user]);
 
   const handleAuthSuccess = ({ user: loggedInUser, token: jwtToken }) => {
@@ -162,6 +183,7 @@ export default function App() {
         setTraceInputs({});
         setSelectedOption('');
         setAttemptResult(null);
+        setFailedAttempts(0);
         setLearningStage('practice');
       } else {
         alert(json?.message || 'Detail soal tidak ditemukan di server.');
@@ -180,6 +202,7 @@ export default function App() {
         setTraceInputs({});
         setSelectedOption('');
         setAttemptResult(null);
+        setFailedAttempts(0);
         setLearningStage('practice');
       } else {
         alert('Gagal memuat soal dari server. Pastikan backend sudah di-restart.');
@@ -233,11 +256,16 @@ export default function App() {
       const json = await res.json();
       setAttemptResult(json);
 
-      if (json.isCorrect && activeCourse) {
-        const refreshed = await fetchSyllabus(activeCourse.slug);
-        const refreshedList = refreshed?.syllabus || refreshed?.levels || [];
-        if (refreshedList.length > 0) setSyllabus(refreshedList);
-        fetchCourses(user?.role === 'admin' ? 1 : user?.id || 1);
+      if (json.isCorrect) {
+        setFailedAttempts(0);
+        if (activeCourse) {
+          const refreshed = await fetchSyllabus(activeCourse.slug);
+          const refreshedList = refreshed?.syllabus || refreshed?.levels || [];
+          if (refreshedList.length > 0) setSyllabus(refreshedList);
+          fetchCourses(user?.role === 'admin' ? 1 : user?.id || 1);
+        }
+      } else {
+        setFailedAttempts((prev) => prev + 1);
       }
     } catch (err) {
       console.error('Gagal mengirim jawaban:', err);
@@ -287,6 +315,7 @@ export default function App() {
         <AdminDashboard
           courses={courses}
           attemptLogs={attemptLogs}
+          adminOverview={adminOverview}
           onOpenStudentLogs={handleOpenLogs}
           onNavigateCatalog={() => setActiveTab('catalog')}
         />
@@ -387,10 +416,20 @@ export default function App() {
                 selectedOption={selectedOption}
                 submitting={submitting}
                 attemptResult={attemptResult}
+                failedAttempts={failedAttempts}
+                hasNextLevel={syllabus.some(
+                  (m) => m.level_number === activeLevel + 1
+                )}
                 demoMode={demoMode}
                 onChangeTraceCell={handleTraceCellChange}
                 onSelectOption={setSelectedOption}
                 onSubmitAnswer={handleSubmitAnswer}
+                onNextLevel={() => {
+                  setActiveLevel((prev) => prev + 1);
+                  setLearningStage('lesson');
+                  setAttemptResult(null);
+                  setFailedAttempts(0);
+                }}
               />
             )}
           </section>
