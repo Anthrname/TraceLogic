@@ -387,6 +387,7 @@ export default function App() {
                 selectedOption={selectedOption}
                 submitting={submitting}
                 attemptResult={attemptResult}
+                demoMode={demoMode}
                 onChangeTraceCell={handleTraceCellChange}
                 onSelectOption={setSelectedOption}
                 onSubmitAnswer={handleSubmitAnswer}

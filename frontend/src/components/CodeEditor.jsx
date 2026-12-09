@@ -75,6 +75,7 @@ export default function CodeEditor({
   codeLines = [],
   executionSteps = [],
   resetSignal = 0,
+  canSimulate = false,
 }) {
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -83,10 +84,10 @@ export default function CodeEditor({
   useEffect(() => {
     setStepIndex(0);
     setIsPlaying(false);
-  }, [fileName, codeLines, executionSteps, resetSignal]);
+  }, [fileName, codeLines, executionSteps, resetSignal, canSimulate]);
 
   useEffect(() => {
-    if (!isPlaying || executionSteps.length === 0) return;
+    if (!canSimulate || !isPlaying || executionSteps.length === 0) return;
     if (stepIndex >= executionSteps.length - 1) {
       setIsPlaying(false);
       return;
@@ -97,9 +98,9 @@ export default function CodeEditor({
     }, speedMs);
 
     return () => clearTimeout(timer);
-  }, [isPlaying, stepIndex, executionSteps.length, speedMs]);
+  }, [canSimulate, isPlaying, stepIndex, executionSteps.length, speedMs]);
 
-  const currentStep = executionSteps[stepIndex] || null;
+  const currentStep = canSimulate ? executionSteps[stepIndex] || null : null;
   const activeLineNumber = currentStep?.line || null;
   const watchVariables = currentStep?.variables || {};
 
@@ -114,14 +115,15 @@ export default function CodeEditor({
           <span className="absolute -bottom-2.5 left-0 right-0 h-[2px] bg-[#2563EB]" />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           <div className="hidden items-center gap-1 sm:flex">
             {SPEED_OPTIONS.map((opt) => (
               <button
                 key={opt.label}
                 type="button"
+                disabled={!canSimulate}
                 onClick={() => setSpeedMs(opt.ms)}
-                className={`rounded px-2 py-0.5 text-[11px] font-semibold transition ${
+                className={`rounded px-2 py-0.5 text-[11px] font-semibold transition disabled:opacity-40 ${
                   speedMs === opt.ms
                     ? 'bg-[#2563EB] text-white'
                     : 'bg-[#1E293B] text-slate-400 hover:text-white'
@@ -134,34 +136,35 @@ export default function CodeEditor({
 
           <button
             type="button"
-            disabled={stepIndex === 0}
+            disabled={!canSimulate || stepIndex === 0}
             onClick={() => {
               setIsPlaying(false);
               setStepIndex((prev) => Math.max(0, prev - 1));
             }}
-            className="rounded-[8px] border border-[#E2E8F0] bg-white px-3 py-1 text-[12px] font-semibold text-[#0F172A] disabled:opacity-40"
+            className="rounded-[8px] border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] disabled:cursor-not-allowed disabled:opacity-40"
           >
             ◀ Step Back
           </button>
 
           <button
             type="button"
+            disabled={!canSimulate}
             onClick={() => setIsPlaying((prev) => !prev)}
-            className="rounded-[8px] bg-[#2563EB] px-3.5 py-1 text-[12px] font-semibold text-white transition hover:bg-[#1D4ED8]"
+            className="rounded-[8px] bg-[#2563EB] px-3 py-1 text-[11px] font-semibold text-white transition hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {isPlaying ? '⏸ Pause' : '▶ Simulasi Play'}
           </button>
 
           <button
             type="button"
-            disabled={stepIndex >= executionSteps.length - 1}
+            disabled={!canSimulate || stepIndex >= executionSteps.length - 1}
             onClick={() => {
               setIsPlaying(false);
               setStepIndex((prev) =>
                 Math.min(executionSteps.length - 1, prev + 1)
               );
             }}
-            className="rounded-[8px] border border-[#E2E8F0] bg-white px-3 py-1 text-[12px] font-semibold text-[#0F172A] disabled:opacity-40"
+            className="rounded-[8px] border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Step Forward ▶
           </button>
@@ -196,31 +199,38 @@ export default function CodeEditor({
 
       {/* Panel Watch / Memori Variabel */}
       <div className="bg-[#0F172A] px-4 py-3.5">
-        <div className="mb-2.5 flex items-center justify-between">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
           <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#94A3B8]">
             WATCH / MEMORI VARIABEL
           </span>
-          {currentStep?.note && (
+          {canSimulate && currentStep?.note && (
             <span className="text-[11px] text-sky-300">{currentStep.note}</span>
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2.5">
-          {Object.keys(watchVariables).length === 0 ? (
-            <span className="font-mono text-[12px] text-[#64748B]">
-              Belum ada variabel aktif.
-            </span>
-          ) : (
-            Object.entries(watchVariables).map(([key, val]) => (
-              <div
-                key={key}
-                className="rounded-[6px] border border-[#334155] bg-[#0F172A] px-3 py-1.5 font-mono text-[13px] text-[#E2E8F0]"
-              >
-                {key} = {val === null || val === undefined ? '—' : JSON.stringify(val)}
-              </div>
-            ))
-          )}
-        </div>
+        {!canSimulate ? (
+          <div className="rounded-[8px] border border-[#334155] bg-[#1E293B]/60 px-3.5 py-2.5 text-[12px] text-[#94A3B8]">
+            🔒 Simulasi trace &amp; memori variabel terbuka otomatis setelah Anda
+            mengirim jawaban agar Anda bisa menelusuri alur logikanya secara mandiri terlebih dahulu.
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-2.5">
+            {Object.keys(watchVariables).length === 0 ? (
+              <span className="font-mono text-[12px] text-[#64748B]">
+                Belum ada variabel aktif.
+              </span>
+            ) : (
+              Object.entries(watchVariables).map(([key, val]) => (
+                <div
+                  key={key}
+                  className="rounded-[6px] border border-[#334155] bg-[#0F172A] px-3 py-1.5 font-mono text-[13px] text-[#E2E8F0]"
+                >
+                  {key} = {val === null || val === undefined ? '—' : JSON.stringify(val)}
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

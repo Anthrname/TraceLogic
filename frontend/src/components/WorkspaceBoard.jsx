@@ -12,11 +12,13 @@ export default function WorkspaceBoard({
   selectedOption,
   submitting,
   attemptResult,
+  demoMode = false,
   onChangeTraceCell,
   onSelectOption,
   onSubmitAnswer,
 }) {
   const [resetSignal, setResetSignal] = useState(0);
+  const canSimulate = Boolean(attemptResult) || demoMode;
 
   if (!question) return null;
 
@@ -81,6 +83,7 @@ export default function WorkspaceBoard({
             codeLines={question.code_lines || []}
             executionSteps={question.execution_steps || []}
             resetSignal={resetSignal}
+            canSimulate={canSimulate}
           />
         </div>
 
