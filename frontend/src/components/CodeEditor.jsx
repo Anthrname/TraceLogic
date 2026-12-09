@@ -123,11 +123,10 @@ export default function CodeEditor({
                 type="button"
                 disabled={!canSimulate}
                 onClick={() => setSpeedMs(opt.ms)}
-                className={`rounded px-2 py-0.5 text-[11px] font-semibold transition disabled:opacity-40 ${
-                  speedMs === opt.ms
+                className={`rounded px-2 py-0.5 text-[11px] font-semibold transition disabled:opacity-40 ${speedMs === opt.ms
                     ? 'bg-[#2563EB] text-white'
                     : 'bg-[#1E293B] text-slate-400 hover:text-white'
-                }`}
+                  }`}
               >
                 {opt.label}
               </button>
@@ -179,9 +178,8 @@ export default function CodeEditor({
           return (
             <div
               key={lineNum}
-              className={`flex items-center px-3 ${
-                isActive ? 'bg-[#203D70]' : ''
-              }`}
+              className={`flex items-center px-3 ${isActive ? 'bg-[#203D70]' : ''
+                }`}
             >
               <span className="w-7 shrink-0 select-none pr-2 text-right text-[#64748B]">
                 {lineNum}
@@ -210,7 +208,7 @@ export default function CodeEditor({
 
         {!canSimulate ? (
           <div className="rounded-[8px] border border-[#334155] bg-[#1E293B]/60 px-3.5 py-2.5 text-[12px] text-[#94A3B8]">
-            🔒 Simulasi trace &amp; memori variabel terbuka otomatis setelah Anda
+            Simulasi trace &amp; memori variabel terbuka otomatis setelah Anda
             mengirim jawaban agar Anda bisa menelusuri alur logikanya secara mandiri terlebih dahulu.
           </div>
         ) : (
