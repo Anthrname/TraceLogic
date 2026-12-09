@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { RotateCcw } from 'lucide-react';
 import CodeEditor from './CodeEditor';
 import TraceTableBoard from './TraceTableBoard';
 import CodeCompletionBoard from './CodeCompletionBoard';
@@ -19,6 +20,7 @@ export default function WorkspaceBoard({
   onSelectOption,
   onSubmitAnswer,
   onNextLevel,
+  onPracticeAgain,
 }) {
   const [resetSignal, setResetSignal] = useState(0);
   const canSimulate = Boolean(attemptResult) || demoMode;
@@ -66,18 +68,33 @@ export default function WorkspaceBoard({
       <div className="grid gap-6 xl:grid-cols-12">
         {/* Panel Kiri: Instruksi + Simulasi Editor Kode */}
         <div className="space-y-4 xl:col-span-6">
-          <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[#E2E8F0] bg-white p-4">
-            <p className="text-[13px] leading-[22px] text-[#475569]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#E2E8F0] bg-white p-4">
+            <p className="flex-1 text-[13px] leading-[22px] text-[#475569]">
               <strong className="text-[#0F172A]">Instruksi:</strong>{' '}
               {question.instruction}
             </p>
-            <button
-              type="button"
-              onClick={() => setResetSignal((prev) => prev + 1)}
-              className="shrink-0 rounded-[8px] border border-[#E2E8F0] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] transition hover:border-[#2563EB] hover:text-[#2563EB]"
-            >
-              Reset Simulasi
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              {attemptResult && onPracticeAgain && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetSignal((prev) => prev + 1);
+                    onPracticeAgain();
+                  }}
+                  className="inline-flex items-center gap-1 rounded-[8px] border border-[#2563EB]/40 bg-[#EFF6FF] px-3 py-1.5 text-[12px] font-semibold text-[#2563EB] transition hover:bg-blue-100"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span>Ulangi Latihan</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setResetSignal((prev) => prev + 1)}
+                className="rounded-[8px] border border-[#E2E8F0] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#0F172A] transition hover:border-[#2563EB] hover:text-[#2563EB]"
+              >
+                Reset Simulasi
+              </button>
+            </div>
           </div>
 
           <CodeEditor

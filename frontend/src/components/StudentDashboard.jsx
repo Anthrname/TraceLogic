@@ -56,6 +56,42 @@ export default function StudentDashboard({
   const weeklyDone = Math.min(weeklyTarget, completedAll);
   const weeklyPercent = Math.round((weeklyDone / weeklyTarget) * 100);
 
+  // [LOKASI EDIT: Analisis Kelemahan Topik (Skill Insight) dari attempt_logs]
+  const levelTitles = {
+    1: 'Fondasi Sintaks & I/O',
+    2: 'Logika & Alur Kontrol',
+    3: 'Struktur Data Dasar',
+    4: 'Modularitas & Ujian Akhir',
+  };
+  const skillStats = [1, 2, 3, 4]
+    .map((lvl) => {
+      const logsForLevel = attemptLogs.filter(
+        (l) => Number(l.level_number) === lvl
+      );
+      const total = logsForLevel.length;
+      const passed = logsForLevel.filter((l) => l.status === 'PASSED').length;
+      const accuracy = total > 0 ? Math.round((passed / total) * 100) : null;
+      return {
+        level: lvl,
+        title: levelTitles[lvl],
+        total,
+        passed,
+        accuracy,
+      };
+    })
+    .filter((s) => s.total > 0);
+
+  const strongestSkill =
+    skillStats.length > 0
+      ? [...skillStats].sort((a, b) => b.accuracy - a.accuracy)[0]
+      : null;
+  const weakestSkill =
+    skillStats.length > 1
+      ? [...skillStats].sort((a, b) => a.accuracy - b.accuracy)[0]
+      : skillStats[0] && skillStats[0].accuracy < 70
+      ? skillStats[0]
+      : null;
+
   const displayedMyCourses =
     activeCourses.length > 0 ? activeCourses.slice(0, 3) : courses.slice(0, 3);
 
@@ -242,6 +278,69 @@ export default function StudentDashboard({
             );
           })}
         </div>
+      </section>
+
+      {/* Analisis Kelemahan Topik (Skill Insight) */}
+      <section className="rounded-[12px] border border-[#E2E8F0] bg-white p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-[18px] font-bold text-[#0F172A]">
+              Analisis Kemampuan (Skill Insight)
+            </h2>
+            <p className="mt-0.5 text-[12px] text-[#64748B]">
+              Dihitung otomatis dari riwayat percobaan Anda di setiap tingkatan level.
+            </p>
+          </div>
+          {strongestSkill && (
+            <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
+              <span className="rounded-[6px] bg-emerald-50 px-2.5 py-1 text-[#047857]">
+                Kuat di: Level {strongestSkill.level} ({strongestSkill.accuracy}%)
+              </span>
+              {weakestSkill && weakestSkill.accuracy < 80 && (
+                <span className="rounded-[6px] bg-amber-50 px-2.5 py-1 text-[#D97706]">
+                  Perlu latihan lagi: Level {weakestSkill.level} ({weakestSkill.accuracy}%)
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {skillStats.length === 0 ? (
+          <p className="mt-4 text-[13px] text-[#64748B]">
+            Selesaikan minimal 1 latihan soal untuk melihat analisis topik terkuat dan
+            topik yang perlu diperkuat.
+          </p>
+        ) : (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {skillStats.map((item) => (
+              <div
+                key={item.level}
+                className="rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] p-4"
+              >
+                <div className="flex items-center justify-between text-[12px]">
+                  <span className="font-bold text-[#2563EB]">Level {item.level}</span>
+                  <span className="font-mono font-bold text-[#0F172A]">
+                    {item.accuracy}%
+                  </span>
+                </div>
+                <p className="mt-1 text-[12px] font-semibold text-[#0F172A]">
+                  {item.title}
+                </p>
+                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    className={`h-full rounded-full ${
+                      item.accuracy >= 70 ? 'bg-[#059669]' : 'bg-[#D97706]'
+                    }`}
+                    style={{ width: `${item.accuracy}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-[11px] text-[#64748B]">
+                  {item.passed} lulus dari {item.total} percobaan
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Tabel Latihan Terakhir */}

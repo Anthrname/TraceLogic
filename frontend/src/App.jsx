@@ -406,6 +406,7 @@ export default function App() {
               <LessonReader
                 moduleData={currentModule}
                 fileName={activeCourse?.file_name}
+                userId={user?.id || 1}
                 hasQuestions={(currentModule?.questions?.length || 0) > 0}
                 onStartPractice={handleStartPractice}
               />
@@ -427,6 +428,12 @@ export default function App() {
                 onNextLevel={() => {
                   setActiveLevel((prev) => prev + 1);
                   setLearningStage('lesson');
+                  setAttemptResult(null);
+                  setFailedAttempts(0);
+                }}
+                onPracticeAgain={() => {
+                  setTraceInputs({});
+                  setSelectedOption('');
                   setAttemptResult(null);
                   setFailedAttempts(0);
                 }}

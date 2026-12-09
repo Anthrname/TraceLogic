@@ -1,13 +1,56 @@
-import React from 'react';
-import { ArrowRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, Check, StickyNote, Trash2 } from 'lucide-react';
 
 // [LOKASI EDIT: Tampilan Modul Bacaan]
 export default function LessonReader({
   moduleData,
   fileName = 'main.c',
+  userId = 1,
   hasQuestions = true,
   onStartPractice,
 }) {
+  const [noteText, setNoteText] = useState('');
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  const noteStorageKey = moduleData
+    ? `tracelogic_note_${userId}_${moduleData.id}`
+    : null;
+
+  useEffect(() => {
+    if (!noteStorageKey) {
+      setNoteText('');
+      return;
+    }
+    try {
+      const existing = localStorage.getItem(noteStorageKey) || '';
+      setNoteText(existing);
+    } catch {
+      setNoteText('');
+    }
+    setSavedNotice(false);
+  }, [noteStorageKey]);
+
+  const handleSaveNote = () => {
+    if (!noteStorageKey) return;
+    try {
+      localStorage.setItem(noteStorageKey, noteText);
+      setSavedNotice(true);
+      setTimeout(() => setSavedNotice(false), 2000);
+    } catch {
+      // Abaikan jika localStorage penuh
+    }
+  };
+
+  const handleClearNote = () => {
+    if (!noteStorageKey) return;
+    setNoteText('');
+    try {
+      localStorage.removeItem(noteStorageKey);
+    } catch {
+      // Abaikan
+    }
+  };
+
   if (!moduleData) {
     return (
       <div className="rounded-[12px] border border-[#E2E8F0] bg-white p-8 text-center text-[14px] text-[#475569]">
@@ -88,6 +131,53 @@ export default function LessonReader({
           )}
         </div>
       )}
+
+      {/* [LOKASI EDIT: Catatan Belajar Pribadi Siswa per Modul] */}
+      <div className="rounded-[12px] border border-[#E2E8F0] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <StickyNote className="h-4 w-4 text-[#2563EB]" />
+            <h3 className="text-[14px] font-bold text-[#0F172A]">
+              Catatan Belajar Saya (Level {moduleData.level_number})
+            </h3>
+          </div>
+          <span className="text-[11px] text-[#64748B]">
+            Tersimpan otomatis di browser Anda
+          </span>
+        </div>
+
+        <textarea
+          rows={3}
+          value={noteText}
+          onChange={(e) => {
+            setNoteText(e.target.value);
+            setSavedNotice(false);
+          }}
+          placeholder="Tulis ringkasan sintaks atau catatan penting dengan bahasamu sendiri..."
+          className="mt-3 w-full rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-[13px] text-[#0F172A] placeholder-[#64748B] focus:border-[#2563EB] focus:bg-white focus:outline-none"
+        />
+
+        <div className="mt-3 flex items-center justify-end gap-2">
+          {noteText && (
+            <button
+              type="button"
+              onClick={handleClearNote}
+              className="inline-flex items-center gap-1 rounded-[8px] border border-[#E2E8F0] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#64748B] transition hover:border-rose-300 hover:text-rose-600"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Hapus</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleSaveNote}
+            className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#2563EB] px-4 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#1D4ED8]"
+          >
+            {savedNotice && <Check className="h-3.5 w-3.5" />}
+            <span>{savedNotice ? 'Tersimpan' : 'Simpan Catatan'}</span>
+          </button>
+        </div>
+      </div>
 
       {/* Tombol Lanjut Latihan Soal */}
       <div className="flex flex-col items-center justify-between gap-4 rounded-[12px] border border-[#E2E8F0] bg-white p-5 sm:flex-row">
