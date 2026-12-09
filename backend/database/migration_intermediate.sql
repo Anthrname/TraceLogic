@@ -377,7 +377,7 @@ INSERT INTO `modules` (`course_id`, `level_number`, `title`, `subtitle`, `lesson
   '{
     "intro": "Array multidimensi sering dipakai untuk merepresentasikan baris data dari database, misalnya daftar siswa.",
     "syntax_breakdown": [
-      { "token": "$kelas[0][\"nama\"]", "label": "Akses Bersarang", "explanation": "Mengambil key nama dari elemen indeks ke-0." }
+      { "token": "$kelas[0][\\"nama\\"]", "label": "Akses Bersarang", "explanation": "Mengambil key nama dari elemen indeks ke-0." }
     ],
     "code_example": {
       "code": "$kelas = [[\\"nama\\" => \\"Adi\\", \\"nilai\\" => 90]];\\necho $kelas[0][\\"nilai\\"];",
@@ -395,7 +395,7 @@ INSERT INTO `questions` (`module_id`, `question_type`, `title`, `instruction`, `
   '["$siswa = [[\\"nama\\" => \\"Ani\\", \\"nilai\\" => 75], [\\"nama\\" => \\"Budi\\", \\"nilai\\" => 88]];", "echo ___;"]',
   '[
     { "step": 1, "line": 1, "variables": { "index_0": "Ani", "index_1": "Budi" }, "note": "Budi berada pada indeks 1" },
-    { "step": 2, "line": 2, "variables": { "output": 88 }, "note": "$siswa[1][\"nilai\"] bernilai 88" }
+    { "step": 2, "line": 2, "variables": { "output": 88 }, "note": "$siswa[1][\\"nilai\\"] bernilai 88" }
   ]',
   '{ "blank_line": 2, "options": ["$siswa[1][\\"nilai\\"]", "$siswa[0][\\"nilai\\"]", "$siswa[\\"Budi\\"][\\"nilai\\"]", "$siswa[2][\\"nilai\\"]"] }',
   '{ "selected": "$siswa[1][\\"nilai\\"]" }',
@@ -764,12 +764,12 @@ INSERT INTO `questions` (`module_id`, `question_type`, `title`, `instruction`, `
   '["skor = {\\"andi\\": {\\"c\\": 80, \\"python\\": 95}}", "print(___)"]',
   '[
     { "step": 1, "line": 1, "variables": { "skor": { "andi": { "c": 80, "python": 95 } } }, "note": "Dictionary bersarang dibuat" },
-    { "step": 2, "line": 2, "variables": { "output": 95 }, "note": "skor[\"andi\"][\"python\"] = 95" }
+    { "step": 2, "line": 2, "variables": { "output": 95 }, "note": "skor[\\"andi\\"][\\"python\\"] = 95" }
   ]',
   '{ "blank_line": 2, "options": ["skor[\\"andi\\"][\\"python\\"]", "skor[\\"python\\"]", "skor.andi.python", "skor[0][1]"] }',
   '{ "selected": "skor[\\"andi\\"][\\"python\\"]" }',
   '[
-    { "condition": "default", "feedback": "Akses key luar (\"andi\") terlebih dahulu, baru key dalam (\"python\")." }
+    { "condition": "default", "feedback": "Akses key luar (\\"andi\\") terlebih dahulu, baru key dalam (\\"python\\")." }
   ]'
 );
 
