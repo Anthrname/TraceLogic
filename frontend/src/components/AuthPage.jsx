@@ -49,7 +49,7 @@ export default function AuthPage({
         }
         setErrorMsg(json.message || 'Pendaftaran gagal.');
       } catch {
-        setErrorMsg('Tidak dapat terhubung ke server untuk mendaftar.');
+        setErrorMsg(`Tidak dapat terhubung ke server (${apiBaseUrl}) untuk mendaftar.`);
       } finally {
         setLoading(false);
       }
@@ -76,7 +76,7 @@ export default function AuthPage({
       }
       setErrorMsg(json.message || 'Email atau kata sandi tidak valid.');
     } catch {
-      setErrorMsg('Tidak dapat terhubung ke server backend.');
+      setErrorMsg(`Tidak dapat terhubung ke server backend (${apiBaseUrl}).`);
     } finally {
       setLoading(false);
     }

@@ -16,7 +16,9 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      const isOwnVercelPreview =
+        origin && /^https:\/\/trace-logic-fqd4(-[a-z0-9-]+)?\.vercel\.app$/.test(origin);
+      if (!origin || allowedOrigins.includes(origin) || isOwnVercelPreview) {
         return callback(null, true);
       }
       return callback(new Error('Origin tidak diizinkan oleh CORS'));
