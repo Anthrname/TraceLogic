@@ -16,7 +16,8 @@ const LANGUAGE_KEYWORDS = {
 };
 
 function highlightLine(line, languageSlug = 'c') {
-  const keywords = LANGUAGE_KEYWORDS[languageSlug] || LANGUAGE_KEYWORDS.c;
+  const normalizedSlug = String(languageSlug || 'c').replace('-intermediate', '');
+  const keywords = LANGUAGE_KEYWORDS[normalizedSlug] || LANGUAGE_KEYWORDS.c;
   const tokenRegex = /(".*?"|'.*?'|\$[a-zA-Z_]\w*|#.*|\/\/.*|\b\d+\b|\b[a-zA-Z_]\w*\b)/g;
 
   const parts = [];

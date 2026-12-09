@@ -79,25 +79,59 @@ router.get('/courses/:userId', async (req, res) => {
 
   try {
     if (db) {
-      const [rows] = await db.query(
-        `SELECT 
-           c.id,
-           c.slug,
-           c.language_name,
-           c.title,
-           c.description,
-           c.file_name,
-           COUNT(DISTINCT m.id) AS total_levels,
-           COUNT(DISTINCT q.id) AS total_questions,
-           COUNT(DISTINCT CASE WHEN up.is_completed = 1 THEN q.id END) AS completed_questions
-         FROM courses c
-         LEFT JOIN modules m ON m.course_id = c.id
-         LEFT JOIN questions q ON q.module_id = m.id
-         LEFT JOIN user_progress up ON up.question_id = q.id AND up.user_id = ?
-         GROUP BY c.id
-         ORDER BY c.id ASC`,
-        [userId]
-      );
+      let rows;
+      try {
+        [rows] = await db.query(
+          `SELECT 
+             c.id,
+             c.slug,
+             c.tier,
+             c.language_name,
+             c.title,
+             c.description,
+             c.file_name,
+             COUNT(DISTINCT m.id) AS total_levels,
+             COUNT(DISTINCT q.id) AS total_questions,
+             COUNT(DISTINCT CASE WHEN up.is_completed = 1 THEN q.id END) AS completed_questions
+           FROM courses c
+           LEFT JOIN modules m ON m.course_id = c.id
+           LEFT JOIN questions q ON q.module_id = m.id
+           LEFT JOIN user_progress up ON up.question_id = q.id AND up.user_id = ?
+           GROUP BY c.id
+           ORDER BY c.id ASC`,
+          [userId]
+        );
+      } catch (colErr) {
+        if (colErr.code === 'ER_BAD_FIELD_ERROR') {
+          [rows] = await db.query(
+            `SELECT 
+               c.id,
+               c.slug,
+               c.language_name,
+               c.title,
+               c.description,
+               c.file_name,
+               COUNT(DISTINCT m.id) AS total_levels,
+               COUNT(DISTINCT q.id) AS total_questions,
+               COUNT(DISTINCT CASE WHEN up.is_completed = 1 THEN q.id END) AS completed_questions
+             FROM courses c
+             LEFT JOIN modules m ON m.course_id = c.id
+             LEFT JOIN questions q ON q.module_id = m.id
+             LEFT JOIN user_progress up ON up.question_id = q.id AND up.user_id = ?
+             GROUP BY c.id
+             ORDER BY c.id ASC`,
+            [userId]
+          );
+          rows = rows.map((r) => ({
+            ...r,
+            tier: String(r.slug || '').includes('intermediate')
+              ? 'intermediate'
+              : 'basic',
+          }));
+        } else {
+          throw colErr;
+        }
+      }
 
       // Jika tabel courses di MySQL sudah diisi data, kirim hasil dari database
       if (rows && rows.length > 0) {

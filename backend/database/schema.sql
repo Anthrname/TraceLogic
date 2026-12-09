@@ -46,7 +46,8 @@ CREATE TABLE IF NOT EXISTS `users` (
 -- tambahkan nilainya ke dalam daftar ENUM pada kolom `slug`.
 CREATE TABLE IF NOT EXISTS `courses` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `slug` ENUM('c', 'cpp', 'php', 'java', 'python') NOT NULL,
+  `slug` VARCHAR(50) NOT NULL,
+  `tier` ENUM('basic', 'intermediate') NOT NULL DEFAULT 'basic',
   `language_name` VARCHAR(50) NOT NULL,
   `title` VARCHAR(150) NOT NULL,
   `description` TEXT NOT NULL,

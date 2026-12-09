@@ -122,6 +122,7 @@ export function CourseCatalog(props) {
   const [courses, setCourses] = useState(
     Array.isArray(propCourses) && propCourses.length > 0 ? propCourses : FALLBACK_COURSES
   );
+  const [tierFilter, setTierFilter] = useState('all'); // 'all' | 'basic' | 'intermediate'
   const [loading, setLoading] = useState(false);
   const [missingHandlerNotice, setMissingHandlerNotice] = useState(null);
 
@@ -244,11 +245,46 @@ export function CourseCatalog(props) {
         </div>
       )}
 
+      {/* [LOKASI EDIT: Filter Tingkat Kesulitan (Semua / Dasar / Menengah)] */}
+      <div className="flex flex-wrap items-center gap-2">
+        {[
+          { key: 'all', label: 'Semua Kelas' },
+          { key: 'basic', label: 'Dasar (Basic)' },
+          { key: 'intermediate', label: 'Menengah (Intermediate)' },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setTierFilter(tab.key)}
+            className={`rounded-xl border px-4 py-2 text-xs font-semibold transition ${
+              tierFilter === tab.key
+                ? 'border-[#2563EB] bg-[#2563EB] text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:border-[#2563EB]/50 hover:text-[#2563EB]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
       {/* [LOKASI EDIT: Grid Kartu 5 Bahasa Pemrograman (C, C++, PHP, Java, Python)] */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {courses.map((course) => {
+        {courses
+          .filter((course) => {
+            const tier =
+              course.tier ||
+              (String(course.slug || '').includes('intermediate')
+                ? 'intermediate'
+                : 'basic');
+            return tierFilter === 'all' || tier === tierFilter;
+          })
+          .map((course) => {
           const slug = course.slug || 'c';
-          const badgeLabel = course.badge || (course.language_name || slug).toUpperCase();
+          const baseSlug = slug.replace('-intermediate', '');
+          const tier =
+            course.tier ||
+            (slug.includes('intermediate') ? 'intermediate' : 'basic');
+          const badgeLabel = course.badge || (course.language_name || baseSlug).toUpperCase();
           const fileName = course.file_name || course.fileName || `main.${slug}`;
           const totalQuestions = Number(course.total_questions || 4);
           const doneQuestions = Number(course.completed_questions || 0);
@@ -261,15 +297,26 @@ export function CourseCatalog(props) {
               className="bg-white border border-slate-200 hover:border-blue-300 rounded-2xl p-5 flex flex-col justify-between transition-all shadow-2xs hover:shadow-sm"
             >
               <div className="space-y-3.5">
-                {/* Baris Atas: Badge Bahasa & Nama File */}
+                {/* Baris Atas: Badge Bahasa, Tier, & Nama File */}
                 <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`px-2.5 py-1 rounded-md border font-mono text-xs font-bold ${
-                      course.badgeStyle || getBadgeStyle(slug)
-                    }`}
-                  >
-                    {badgeLabel}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`px-2.5 py-1 rounded-md border font-mono text-xs font-bold ${
+                        course.badgeStyle || getBadgeStyle(baseSlug)
+                      }`}
+                    >
+                      {badgeLabel}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
+                        tier === 'intermediate'
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                          : 'bg-slate-100 text-slate-600 border border-slate-200'
+                      }`}
+                    >
+                      {tier === 'intermediate' ? 'Intermediate' : 'Dasar'}
+                    </span>
+                  </div>
                   <span className="text-xs font-mono text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-200/80">
                     {fileName}
                   </span>
