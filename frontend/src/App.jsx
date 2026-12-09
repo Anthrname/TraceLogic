@@ -3,6 +3,7 @@ import { HelpCircle, X } from 'lucide-react';
 import AuthPage from './components/AuthPage';
 import Navbar from './components/Navbar';
 import AdminDashboard from './components/AdminDashboard';
+import StudentDashboard from './components/StudentDashboard';
 import CourseCatalog from './components/CourseCatalog';
 import LevelSidebar from './components/LevelSidebar';
 import LessonReader from './components/LessonReader';
@@ -27,8 +28,8 @@ export default function App() {
   const [user, setUser] = useState(initialAuth.user);
   const [token, setToken] = useState(initialAuth.token);
   const [activeTab, setActiveTab] = useState(
-    initialAuth.user?.role === 'admin' ? 'admin' : 'catalog'
-  ); // 'catalog' | 'workspace' | 'admin'
+    initialAuth.user?.role === 'admin' ? 'admin' : 'dashboard'
+  ); // 'dashboard' | 'catalog' | 'workspace' | 'admin'
 
   const [courses, setCourses] = useState([]);
   const [loadingCourses, setLoadingCourses] = useState(false);
@@ -86,9 +87,7 @@ export default function App() {
     if (!user) return;
     const queryUserId = user.role === 'admin' ? 1 : user.id;
     fetchCourses(queryUserId);
-    if (user.role === 'admin') {
-      fetchAttemptLogs(1);
-    }
+    fetchAttemptLogs(queryUserId);
   }, [user]);
 
   const handleAuthSuccess = ({ user: loggedInUser, token: jwtToken }) => {
@@ -103,7 +102,7 @@ export default function App() {
       // Abaikan jika localStorage penuh
     }
     setActiveCourse(null);
-    setActiveTab(loggedInUser.role === 'admin' ? 'admin' : 'catalog');
+    setActiveTab(loggedInUser.role === 'admin' ? 'admin' : 'dashboard');
   };
 
   const handleLogout = () => {
@@ -272,7 +271,13 @@ export default function App() {
         activeCourse={activeCourse}
         completedCount={activeCourseStats?.completed_questions || 0}
         totalCount={activeCourseStats?.total_questions || 0}
-        onNavigate={(tab) => setActiveTab(tab)}
+        onNavigate={(tab) => {
+          if (tab === 'logs') {
+            handleOpenLogs();
+            return;
+          }
+          setActiveTab(tab);
+        }}
         onOpenLogs={handleOpenLogs}
         onLogout={handleLogout}
       />
@@ -284,6 +289,15 @@ export default function App() {
           attemptLogs={attemptLogs}
           onOpenStudentLogs={handleOpenLogs}
           onNavigateCatalog={() => setActiveTab('catalog')}
+        />
+      ) : activeTab === 'dashboard' && user.role !== 'admin' ? (
+        <StudentDashboard
+          user={user}
+          courses={courses}
+          attemptLogs={attemptLogs}
+          onSelectCourse={handleSelectCourse}
+          onNavigateCatalog={() => setActiveTab('catalog')}
+          onOpenLogs={handleOpenLogs}
         />
       ) : activeTab === 'catalog' ? (
         <CourseCatalog

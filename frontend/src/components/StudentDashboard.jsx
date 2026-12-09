@@ -1,0 +1,309 @@
+import React from 'react';
+
+// [LOKASI EDIT: Komponen Dashboard Siswa Sesuai Frame Figma 4:227]
+export default function StudentDashboard({
+  user,
+  courses = [],
+  attemptLogs = [],
+  onSelectCourse,
+  onNavigateCatalog,
+  onOpenLogs,
+}) {
+  const firstName = (user?.name || 'Siswa').split(' ')[0];
+
+  const totalAll = courses.reduce(
+    (acc, c) => acc + Number(c.total_questions || 0),
+    0
+  );
+  const completedAll = courses.reduce(
+    (acc, c) => acc + Number(c.completed_questions || 0),
+    0
+  );
+  const overallPercent =
+    totalAll > 0 ? Math.round((completedAll / totalAll) * 100) : 0;
+
+  const activeCourses = courses.filter(
+    (c) => Number(c.completed_questions || 0) > 0
+  );
+  const activeNames =
+    activeCourses.length > 0
+      ? activeCourses.map((c) => c.language_name).join(', ')
+      : 'Belum ada kelas aktif';
+
+  const passedLogs = attemptLogs.filter((l) => l.status === 'PASSED');
+  const avgScore =
+    attemptLogs.length > 0
+      ? Math.round((passedLogs.length / attemptLogs.length) * 100)
+      : 0;
+
+  // Pilih kelas yang sedang berjalan atau kelas pertama untuk kartu "LANJUTKAN BELAJAR"
+  const featuredCourse =
+    activeCourses[0] || courses[0] || {
+      id: 1,
+      slug: 'c',
+      language_name: 'C',
+      title: 'Belajar Dasar Pemrograman C',
+      total_questions: 4,
+      completed_questions: 0,
+    };
+
+  const featuredTotal = Number(featuredCourse.total_questions || 0);
+  const featuredDone = Number(featuredCourse.completed_questions || 0);
+  const featuredPercent =
+    featuredTotal > 0 ? Math.round((featuredDone / featuredTotal) * 100) : 0;
+
+  const weeklyTarget = 5;
+  const weeklyDone = Math.min(weeklyTarget, completedAll);
+  const weeklyPercent = Math.round((weeklyDone / weeklyTarget) * 100);
+
+  const displayedMyCourses =
+    activeCourses.length > 0 ? activeCourses.slice(0, 3) : courses.slice(0, 3);
+
+  return (
+    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-8">
+      {/* Header Dashboard Siswa */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-[12px] font-bold uppercase tracking-wider text-[#2563EB]">
+            DASHBOARD SISWA
+          </p>
+          <h1 className="mt-1 text-[32px] font-extrabold text-[#0F172A]">
+            Selamat belajar, {firstName}!
+          </h1>
+          <p className="mt-1 text-[14px] text-[#475569]">
+            Lanjutkan langkah kecilmu. Setiap latihan membuat logikamu semakin kuat.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onNavigateCatalog}
+          className="rounded-[8px] border border-[#E2E8F0] bg-white px-5 py-2.5 text-[14px] font-semibold text-[#0F172A] transition hover:border-[#2563EB] hover:text-[#2563EB]"
+        >
+          Lihat katalog kelas
+        </button>
+      </div>
+
+      {/* 4 Kartu Statistik KPI */}
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            label: 'Progres belajar',
+            value: `${overallPercent}%`,
+            note: `dari ${courses.length || 5} kelas tersedia`,
+          },
+          {
+            label: 'Kelas aktif',
+            value: activeCourses.length,
+            note: activeNames,
+          },
+          {
+            label: 'Latihan selesai',
+            value: completedAll,
+            note: 'latihan berhasil diselesaikan',
+          },
+          {
+            label: 'Rata-rata nilai',
+            value: avgScore,
+            note: 'dari latihan yang dinilai',
+          },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="rounded-[12px] border border-[#E2E8F0] bg-white p-5"
+          >
+            <p className="text-[12px] font-semibold text-[#64748B]">{stat.label}</p>
+            <p className="mt-2 text-[30px] font-bold text-[#0F172A]">{stat.value}</p>
+            <p className="mt-1 truncate text-[12px] text-[#64748B]">{stat.note}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Baris Tengah: Lanjutkan Belajar (8 col) + Target Minggu Ini (4 col) */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section className="flex flex-col justify-between rounded-[12px] border border-[#E2E8F0] bg-white p-6 lg:col-span-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span className="inline-block rounded-[6px] bg-[#EFF6FF] px-3 py-1 text-[12px] font-semibold text-[#2563EB]">
+                LANJUTKAN BELAJAR
+              </span>
+              <h2 className="mt-3 text-[24px] font-bold text-[#0F172A]">
+                {featuredCourse.title}
+              </h2>
+              <p className="mt-1 text-[14px] font-medium text-[#475569]">
+                Level 1 · Fondasi Sintaks &amp; Input/Output
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onSelectCourse(featuredCourse)}
+              className="rounded-[8px] bg-[#2563EB] px-5 py-2.5 text-[14px] font-semibold text-white transition hover:bg-[#1D4ED8]"
+            >
+              Lanjutkan modul →
+            </button>
+          </div>
+
+          <div className="mt-6">
+            <div className="mb-2 flex items-center justify-between text-[12px]">
+              <span className="font-medium text-[#64748B]">Progres kelas</span>
+              <span className="font-semibold text-[#2563EB]">
+                {featuredPercent}%
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-[4px] bg-[#F1F5F9]">
+              <div
+                className="h-full rounded-[4px] bg-[#2563EB] transition-all duration-300"
+                style={{ width: `${featuredPercent}%` }}
+              />
+            </div>
+            <p className="mt-2.5 text-[12px] text-[#64748B]">
+              Terakhir dipelajari: hari ini
+            </p>
+          </div>
+        </section>
+
+        <section className="flex flex-col justify-between rounded-[12px] border border-[#E2E8F0] bg-white p-6 lg:col-span-4">
+          <div>
+            <h2 className="text-[18px] font-bold text-[#0F172A]">
+              Target minggu ini
+            </h2>
+            <p className="mt-2 text-[24px] font-bold text-[#2563EB]">
+              {weeklyDone} dari {weeklyTarget} latihan
+            </p>
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-[4px] bg-[#F1F5F9]">
+              <div
+                className="h-full rounded-[4px] bg-[#2563EB] transition-all duration-300"
+                style={{ width: `${weeklyPercent}%` }}
+              />
+            </div>
+            <p className="mt-4 text-[14px] leading-[22px] text-[#475569]">
+              {weeklyDone >= weeklyTarget
+                ? 'Target mingguan tercapai! Pertahankan ritme belajarmu.'
+                : `${weeklyTarget - weeklyDone} latihan lagi untuk mencapai target. Pertahankan ritme belajarmu!`}
+            </p>
+          </div>
+          <p className="mt-4 text-[12px] font-medium text-[#64748B]">
+            Minggu berjalan
+          </p>
+        </section>
+      </div>
+
+      {/* Bagian Kelas Saya */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[20px] font-bold text-[#0F172A]">Kelas saya</h2>
+          <button
+            type="button"
+            onClick={onNavigateCatalog}
+            className="text-[14px] font-semibold text-[#2563EB]"
+          >
+            Lihat semua kelas →
+          </button>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-3">
+          {displayedMyCourses.map((course) => {
+            const total = Number(course.total_questions || 0);
+            const done = Number(course.completed_questions || 0);
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+            return (
+              <button
+                key={course.id}
+                type="button"
+                onClick={() => onSelectCourse(course)}
+                className="flex flex-col justify-between rounded-[12px] border border-[#E2E8F0] bg-white p-5 text-left transition hover:border-[#2563EB]/60"
+              >
+                <div className="w-full">
+                  <div className="flex items-center justify-between">
+                    <span className="rounded-[6px] bg-[#0F172A] px-2.5 py-1 text-[12px] font-semibold text-white">
+                      {course.language_name}
+                    </span>
+                    <span className="text-[12px] font-semibold text-[#2563EB]">
+                      {pct}%
+                    </span>
+                  </div>
+                  <h3 className="mt-3.5 text-[16px] font-bold text-[#0F172A]">
+                    {course.title}
+                  </h3>
+                  <p className="mt-1 text-[12px] text-[#64748B]">
+                    {done}/{total} Latihan Selesai
+                  </p>
+                </div>
+
+                <div className="mt-4 h-2 w-full overflow-hidden rounded-[4px] bg-[#F1F5F9]">
+                  <div
+                    className="h-full rounded-[4px] bg-[#2563EB] transition-all duration-300"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Tabel Latihan Terakhir */}
+      <section className="rounded-[12px] border border-[#E2E8F0] bg-white p-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-[18px] font-bold text-[#0F172A]">
+            Latihan terakhir
+          </h2>
+          <button
+            type="button"
+            onClick={onOpenLogs}
+            className="text-[14px] font-semibold text-[#2563EB]"
+          >
+            Lihat semua nilai →
+          </button>
+        </div>
+
+        <div className="mt-4 overflow-x-auto">
+          {attemptLogs.length === 0 ? (
+            <p className="py-4 text-[13px] text-[#64748B]">
+              Belum ada riwayat latihan. Mulai belajar dari salah satu kelas di atas!
+            </p>
+          ) : (
+            <table className="w-full text-left">
+              <thead>
+                <tr className="bg-[#F8FAFC] text-[11px] font-semibold text-[#64748B]">
+                  <th className="px-4 py-2.5">LATIHAN</th>
+                  <th className="px-4 py-2.5">KELAS</th>
+                  <th className="px-4 py-2.5">NILAI</th>
+                  <th className="px-4 py-2.5">STATUS</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0] text-[12px]">
+                {attemptLogs.slice(0, 5).map((log) => (
+                  <tr key={log.id}>
+                    <td className="px-4 py-3 font-medium text-[#0F172A]">
+                      {log.question_title}
+                    </td>
+                    <td className="px-4 py-3 text-[#475569]">
+                      Belajar Dasar Pemrograman {log.language_name}
+                    </td>
+                    <td className="px-4 py-3 font-bold text-[#0F172A]">
+                      {log.status === 'PASSED' ? 100 : 0}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`font-semibold ${
+                          log.status === 'PASSED'
+                            ? 'text-[#047857]'
+                            : 'text-[#D97706]'
+                        }`}
+                      >
+                        {log.status === 'PASSED' ? 'Selesai' : 'Perlu Ulang'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}

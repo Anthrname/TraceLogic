@@ -22,7 +22,9 @@ export default function Navbar({
         { key: 'catalog', label: 'Konten Belajar' },
       ]
     : [
+        { key: 'dashboard', label: 'Dashboard' },
         { key: 'catalog', label: 'Katalog Kelas' },
+        { key: 'logs', label: 'Nilai Saya' },
         ...(activeCourse ? [{ key: 'workspace', label: activeCourse.language_name }] : []),
       ];
 
@@ -33,7 +35,7 @@ export default function Navbar({
         <div className="flex h-full items-center gap-8">
           <button
             type="button"
-            onClick={() => onNavigate(isAdmin ? 'admin' : 'catalog')}
+            onClick={() => onNavigate(isAdmin ? 'admin' : 'dashboard')}
             className="flex items-center gap-2 font-mono text-[18px] font-bold"
           >
             <span className="text-[#2563EB]">&gt;_</span>
