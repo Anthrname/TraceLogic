@@ -1,11 +1,15 @@
 import React from 'react';
+import { Award, Flame, Target, Trophy, Zap } from 'lucide-react';
 
 // [LOKASI EDIT: Komponen Dashboard Siswa Sesuai Frame Figma 4:227]
 export default function StudentDashboard({
   user,
   courses = [],
   attemptLogs = [],
+  gamification = null,
+  leaderboard = [],
   onSelectCourse,
+  onPracticeWeakness,
   onNavigateCatalog,
   onOpenLogs,
 }) {
@@ -94,6 +98,15 @@ export default function StudentDashboard({
 
   const displayedMyCourses =
     activeCourses.length > 0 ? activeCourses.slice(0, 3) : courses.slice(0, 3);
+
+  const xp = gamification?.xp ?? completedAll * 100;
+  const rank = gamification?.rank || { level: 1, title: 'Pemula Logika', nextXp: 200 };
+  const streak = gamification?.streak ?? 0;
+  const badges = gamification?.badges || [];
+  const weakestTarget = gamification?.weakestTarget || null;
+  const rankProgressPercent = rank.nextXp
+    ? Math.min(100, Math.round((xp / rank.nextXp) * 100))
+    : 100;
 
   return (
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-8">
@@ -280,6 +293,138 @@ export default function StudentDashboard({
         </div>
       </section>
 
+      {/* Bagian Gamifikasi: XP, Streak, Badge & Papan Peringkat */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section className="rounded-[12px] border border-[#E2E8F0] bg-white p-6 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-[#EFF6FF] text-[#2563EB]">
+                <Zap className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#2563EB]">
+                  Level {rank.level} · {rank.title}
+                </p>
+                <h2 className="text-[20px] font-extrabold text-[#0F172A]">
+                  {xp.toLocaleString('id-ID')} XP
+                </h2>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 rounded-[10px] border border-amber-200 bg-amber-50 px-3.5 py-2">
+              <Flame className="h-5 w-5 text-[#D97706]" />
+              <div>
+                <p className="text-[11px] font-semibold text-[#92400E]">Daily Streak</p>
+                <p className="text-[14px] font-extrabold text-[#B45309]">
+                  {streak} hari berturut-turut
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <div className="mb-1.5 flex items-center justify-between text-[12px]">
+              <span className="font-medium text-[#64748B]">
+                Progres menuju peringkat berikutnya
+              </span>
+              <span className="font-semibold text-[#2563EB]">
+                {rank.nextXp ? `${xp} / ${rank.nextXp} XP` : 'Peringkat Maksimal'}
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-[4px] bg-[#F1F5F9]">
+              <div
+                className="h-full rounded-[4px] bg-[#2563EB] transition-all duration-300"
+                style={{ width: `${rankProgressPercent}%` }}
+              />
+            </div>
+          </div>
+
+          {badges.length > 0 && (
+            <div className="mt-5">
+              <p className="mb-2.5 flex items-center gap-1.5 text-[12px] font-bold text-[#0F172A]">
+                <Award className="h-4 w-4 text-[#2563EB]" />
+                <span>Lencana Pencapaian</span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {badges.map((badge) => (
+                  <span
+                    key={badge.id}
+                    title={badge.description}
+                    className={`inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1 text-[11px] font-semibold ${
+                      badge.unlocked
+                        ? 'border-emerald-200 bg-emerald-50 text-[#047857]'
+                        : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#94A3B8]'
+                    }`}
+                  >
+                    <span>{badge.unlocked ? '★' : '○'}</span>
+                    <span>{badge.label}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-[12px] border border-[#E2E8F0] bg-white p-6 lg:col-span-5">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-[18px] font-bold text-[#0F172A]">
+              <Trophy className="h-5 w-5 text-[#D97706]" />
+              <span>Papan Peringkat</span>
+            </h2>
+            <span className="text-[11px] font-semibold text-[#64748B]">Top Siswa</span>
+          </div>
+
+          {leaderboard.length === 0 ? (
+            <p className="mt-4 text-[13px] text-[#64748B]">
+              Belum ada data peringkat. Selesaikan latihan untuk masuk papan peringkat!
+            </p>
+          ) : (
+            <div className="mt-4 space-y-2">
+              {leaderboard.slice(0, 5).map((entry) => {
+                const isMe = Number(entry.userId) === Number(user?.id);
+                return (
+                  <div
+                    key={entry.userId}
+                    className={`flex items-center justify-between rounded-[10px] border px-3 py-2 text-[12px] ${
+                      isMe
+                        ? 'border-[#2563EB]/40 bg-[#EFF6FF]'
+                        : 'border-[#E2E8F0] bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-extrabold ${
+                          entry.rankPosition === 1
+                            ? 'bg-amber-100 text-[#B45309]'
+                            : entry.rankPosition === 2
+                            ? 'bg-slate-200 text-[#334155]'
+                            : entry.rankPosition === 3
+                            ? 'bg-orange-100 text-[#C2410C]'
+                            : 'bg-white text-[#64748B]'
+                        }`}
+                      >
+                        {entry.rankPosition}
+                      </span>
+                      <div className="truncate">
+                        <p className="truncate font-bold text-[#0F172A]">
+                          {entry.name} {isMe && <span className="text-[#2563EB]">(Anda)</span>}
+                        </p>
+                        <p className="text-[11px] text-[#64748B]">
+                          {entry.rank?.title || 'Pemula Logika'}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-mono font-bold text-[#2563EB]">
+                      {entry.xp} XP
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+
       {/* Analisis Kelemahan Topik (Skill Insight) */}
       <section className="rounded-[12px] border border-[#E2E8F0] bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -291,18 +436,32 @@ export default function StudentDashboard({
               Dihitung otomatis dari riwayat percobaan Anda di setiap tingkatan level.
             </p>
           </div>
-          {strongestSkill && (
-            <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
-              <span className="rounded-[6px] bg-emerald-50 px-2.5 py-1 text-[#047857]">
-                Kuat di: Level {strongestSkill.level} ({strongestSkill.accuracy}%)
-              </span>
-              {weakestSkill && weakestSkill.accuracy < 80 && (
-                <span className="rounded-[6px] bg-amber-50 px-2.5 py-1 text-[#D97706]">
-                  Perlu latihan lagi: Level {weakestSkill.level} ({weakestSkill.accuracy}%)
+          <div className="flex flex-wrap items-center gap-2">
+            {strongestSkill && (
+              <div className="flex flex-wrap gap-2 text-[11px] font-semibold">
+                <span className="rounded-[6px] bg-emerald-50 px-2.5 py-1 text-[#047857]">
+                  Kuat di: Level {strongestSkill.level} ({strongestSkill.accuracy}%)
                 </span>
-              )}
-            </div>
-          )}
+                {weakestSkill && weakestSkill.accuracy < 80 && (
+                  <span className="rounded-[6px] bg-amber-50 px-2.5 py-1 text-[#D97706]">
+                    Perlu latihan lagi: Level {weakestSkill.level} ({weakestSkill.accuracy}%)
+                  </span>
+                )}
+              </div>
+            )}
+            {weakestTarget && onPracticeWeakness && (
+              <button
+                type="button"
+                onClick={() => onPracticeWeakness(weakestTarget)}
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#2563EB] px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#1D4ED8]"
+              >
+                <Target className="h-3.5 w-3.5" />
+                <span>
+                  Latih Kelemahan ({weakestTarget.languageName} Lv.{weakestTarget.levelNumber}) →
+                </span>
+              </button>
+            )}
+          </div>
         </div>
 
         {skillStats.length === 0 ? (

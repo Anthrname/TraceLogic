@@ -56,6 +56,7 @@ app.use('/api', require('./routes/courseRoutes'));
 app.use('/api/questions', require('./routes/questionRoutes'));
 app.use('/api', require('./routes/attemptRoutes'));
 app.use('/api', require('./routes/adminRoutes'));
+app.use('/api', require('./routes/gamificationRoutes'));
 
 if (require.main === module) {
   const PORT = process.env.PORT || 5000;

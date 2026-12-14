@@ -50,6 +50,8 @@ export default function App() {
   const [showLogsModal, setShowLogsModal] = useState(false);
   const [attemptLogs, setAttemptLogs] = useState([]);
   const [adminOverview, setAdminOverview] = useState(null);
+  const [gamification, setGamification] = useState(null);
+  const [leaderboard, setLeaderboard] = useState([]);
 
   const fetchCourses = async (targetUserId = 1) => {
     try {
@@ -101,11 +103,42 @@ export default function App() {
     }
   };
 
+  const fetchGamification = async (targetUserId = 1) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/gamification/${targetUserId}`, {
+        headers: authHeaders,
+      });
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
+      const json = await res.json();
+      if (json.success) setGamification(json.data);
+    } catch (err) {
+      console.error('Gagal memuat data gamifikasi:', err);
+    }
+  };
+
+  const fetchLeaderboard = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/leaderboard`, {
+        headers: authHeaders,
+      });
+      if (res.status === 401) return;
+      const json = await res.json();
+      if (json.success) setLeaderboard(json.data || []);
+    } catch (err) {
+      console.error('Gagal memuat leaderboard:', err);
+    }
+  };
+
   useEffect(() => {
     if (!user) return;
     const queryUserId = user.role === 'admin' ? 1 : user.id;
     fetchCourses(queryUserId);
     fetchAttemptLogs(queryUserId);
+    fetchGamification(queryUserId);
+    fetchLeaderboard();
     if (user.role === 'admin') {
       fetchAdminOverview();
     }
@@ -146,6 +179,31 @@ export default function App() {
       `${API_BASE_URL}/courses/${slug}/syllabus/${queryUserId}`
     );
     return res.json();
+  };
+
+  const handlePracticeWeakness = async (target) => {
+    if (!target?.courseSlug) return;
+    try {
+      const json = await fetchSyllabus(target.courseSlug);
+      const syllabusList = json?.syllabus || json?.levels || [];
+      if (json && (json.success || json.course || syllabusList.length > 0)) {
+        const matchedCourse =
+          json.course || courses.find((c) => c.slug === target.courseSlug);
+        setActiveCourse(matchedCourse || { slug: target.courseSlug });
+        setSyllabus(syllabusList);
+        setActiveLevel(target.levelNumber || 1);
+        setActiveTab('workspace');
+        if (target.questionId) {
+          await loadQuestionById(target.questionId);
+        } else {
+          setLearningStage('lesson');
+          setActiveQuestion(null);
+          setAttemptResult(null);
+        }
+      }
+    } catch (err) {
+      console.error('Gagal membuka latihan kelemahan:', err);
+    }
   };
 
   const handleSelectCourse = async (course) => {
@@ -256,13 +314,18 @@ export default function App() {
       const json = await res.json();
       setAttemptResult(json);
 
+      const queryUserId = user?.role === 'admin' ? 1 : user?.id || 1;
+      fetchAttemptLogs(queryUserId);
+      fetchGamification(queryUserId);
+      fetchLeaderboard();
+
       if (json.isCorrect) {
         setFailedAttempts(0);
         if (activeCourse) {
           const refreshed = await fetchSyllabus(activeCourse.slug);
           const refreshedList = refreshed?.syllabus || refreshed?.levels || [];
           if (refreshedList.length > 0) setSyllabus(refreshedList);
-          fetchCourses(user?.role === 'admin' ? 1 : user?.id || 1);
+          fetchCourses(queryUserId);
         }
       } else {
         setFailedAttempts((prev) => prev + 1);
@@ -324,7 +387,10 @@ export default function App() {
           user={user}
           courses={courses}
           attemptLogs={attemptLogs}
+          gamification={gamification}
+          leaderboard={leaderboard}
           onSelectCourse={handleSelectCourse}
+          onPracticeWeakness={handlePracticeWeakness}
           onNavigateCatalog={() => setActiveTab('catalog')}
           onOpenLogs={handleOpenLogs}
         />
