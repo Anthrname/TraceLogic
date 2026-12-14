@@ -1,12 +1,35 @@
 const express = require('express');
+const { z } = require('zod');
 const pool = require('../config/db');
 const { evaluateAnswer } = require('../services/evaluatorService');
 const {
   verifyToken,
   requireSelfOrAdmin,
 } = require('../middleware/authMiddleware');
+const { validateRequest } = require('../middleware/validateMiddleware');
 
 const router = express.Router();
+
+const createAttemptSchema = z.object({
+  userId: z.coerce.number().int().positive().optional(),
+  questionId: z.coerce
+    .number({ invalid_type_error: 'questionId tidak valid.' })
+    .int('questionId tidak valid.')
+    .positive('questionId tidak valid.'),
+  submittedAnswer: z
+    .any()
+    .refine((val) => val !== undefined && val !== null, {
+      message: 'submittedAnswer wajib diisi.',
+    }),
+  durationSeconds: z.coerce.number().min(0).optional().default(0),
+});
+
+const userIdParamSchema = z.object({
+  userId: z.coerce
+    .number({ invalid_type_error: 'Parameter userId tidak valid.' })
+    .int('Parameter userId tidak valid.')
+    .positive('Parameter userId tidak valid.'),
+});
 
 function parseJsonIfNeeded(value) {
   if (typeof value === 'string') {
@@ -23,7 +46,7 @@ function parseJsonIfNeeded(value) {
 // Menerima { userId, questionId, submittedAnswer, durationSeconds },
 // mengevaluasi jawaban, menyimpan log, memperbarui user_progress jika lulus,
 // dan mengembalikan { isCorrect, feedbackMessage, logId }.
-router.post('/attempts', verifyToken, async (req, res) => {
+router.post('/attempts', verifyToken, validateRequest({ body: createAttemptSchema }), async (req, res) => {
   try {
     const { questionId, submittedAnswer, durationSeconds } = req.body || {};
 
@@ -115,6 +138,7 @@ router.post('/attempts', verifyToken, async (req, res) => {
 router.get(
   '/logs/:userId',
   verifyToken,
+  validateRequest({ params: userIdParamSchema }),
   requireSelfOrAdmin('userId'),
   async (req, res) => {
   try {

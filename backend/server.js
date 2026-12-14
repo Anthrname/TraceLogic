@@ -1,10 +1,13 @@
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 require('dotenv').config();
+const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
 app.set('trust proxy', 1);
+app.use(helmet());
 
 // [LOKASI EDIT: Konfigurasi CORS Ketat untuk Localhost & Domain Frontend Anda]
 const allowedOrigins = [
@@ -28,7 +31,7 @@ app.use(
   })
 );
 
-app.use(express.json());
+app.use(express.json({ limit: '200kb' }));
 
 // [LOKASI EDIT: Rate Limiter Anti Brute-Force untuk Login & Register]
 const authLimiter = rateLimit({
@@ -57,6 +60,10 @@ app.use('/api/questions', require('./routes/questionRoutes'));
 app.use('/api', require('./routes/attemptRoutes'));
 app.use('/api', require('./routes/adminRoutes'));
 app.use('/api', require('./routes/gamificationRoutes'));
+
+// Handler 404 & Global Error Handler Terpusat
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 if (require.main === module) {
   const PORT = process.env.PORT || 5000;

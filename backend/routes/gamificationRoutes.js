@@ -1,11 +1,20 @@
 const express = require('express');
+const { z } = require('zod');
 const pool = require('../config/db');
 const {
   verifyToken,
   requireSelfOrAdmin,
 } = require('../middleware/authMiddleware');
+const { validateRequest } = require('../middleware/validateMiddleware');
 
 const router = express.Router();
+
+const userIdParamSchema = z.object({
+  userId: z.coerce
+    .number({ invalid_type_error: 'Parameter userId tidak valid.' })
+    .int('Parameter userId tidak valid.')
+    .positive('Parameter userId tidak valid.'),
+});
 
 function computeRank(xp) {
   if (xp >= 2000) return { level: 5, title: 'Master TraceLogic', nextXp: null };
@@ -62,6 +71,7 @@ function calculateStreak(dateStrings) {
 router.get(
   '/gamification/:userId',
   verifyToken,
+  validateRequest({ params: userIdParamSchema }),
   requireSelfOrAdmin('userId'),
   async (req, res) => {
     try {

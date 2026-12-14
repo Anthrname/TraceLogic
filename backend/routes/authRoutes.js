@@ -1,10 +1,41 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { z } = require('zod');
 const pool = require('../config/db');
 const { JWT_SECRET } = require('../middleware/authMiddleware');
+const { validateRequest } = require('../middleware/validateMiddleware');
 
 const router = express.Router();
+
+const registerSchema = z.object({
+  name: z
+    .string({ required_error: 'Nama wajib diisi.' })
+    .trim()
+    .min(2, 'Nama minimal 2 karakter.')
+    .max(100, 'Nama maksimal 100 karakter.'),
+  email: z
+    .string({ required_error: 'Email wajib diisi.' })
+    .trim()
+    .toLowerCase()
+    .email('Format email tidak valid.')
+    .max(150, 'Email maksimal 150 karakter.'),
+  password: z
+    .string({ required_error: 'Kata sandi wajib diisi.' })
+    .min(8, 'Kata sandi minimal 8 karakter.')
+    .max(128, 'Kata sandi maksimal 128 karakter.'),
+});
+
+const loginSchema = z.object({
+  email: z
+    .string({ required_error: 'Email wajib diisi.' })
+    .trim()
+    .toLowerCase()
+    .email('Format email tidak valid.'),
+  password: z
+    .string({ required_error: 'Kata sandi wajib diisi.' })
+    .min(1, 'Kata sandi wajib diisi.'),
+});
 
 const SEEDED_DEMO_HASH =
   '$2b$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW';
@@ -15,7 +46,7 @@ function signUserToken(userPayload) {
 
 // POST /api/register
 // Pendaftaran publik selalu membuat akun dengan peran 'student'
-router.post('/register', async (req, res) => {
+router.post('/register', validateRequest({ body: registerSchema }), async (req, res) => {
   try {
     const { name, email, password } = req.body || {};
 
@@ -91,7 +122,7 @@ router.post('/register', async (req, res) => {
 });
 
 // POST /api/login
-router.post('/login', async (req, res) => {
+router.post('/login', validateRequest({ body: loginSchema }), async (req, res) => {
   try {
     const { email, password } = req.body || {};
 
