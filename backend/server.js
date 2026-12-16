@@ -7,7 +7,11 @@ const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware'
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(helmet());
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 
 // [LOKASI EDIT: Konfigurasi CORS Ketat untuk Localhost & Domain Frontend Anda]
 const allowedOrigins = [
